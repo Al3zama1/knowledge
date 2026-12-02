@@ -12,7 +12,7 @@ One or two sentences on what this lab sets out to do and why.
 ![](https://www.youtube.com/watch?v=VIDEO_ID)
 
 ## Lab Architecture
-![[topology.png]]
+![[Labs/Portfolio/Secure Multi-VLAN office network/images/topology.png]]
 
 - 
 - 

@@ -18,7 +18,7 @@ Design and build a redundant, secure campus network for five departments using V
 ![](https://www.youtube.com/watch?v=VIDEO_ID)
 
 ## Lab Architecture
-![[topology.png]]
+![[Labs/Portfolio/Secure Multi-VLAN office network/images/topology.png]]
 
 - Two distribution switches (**DSW1**, **DSW2**) and two access point switches (**ASW1**, **ASW2**) with redundant uplinks
 - A LACP EtherChannel between the distribution switches
