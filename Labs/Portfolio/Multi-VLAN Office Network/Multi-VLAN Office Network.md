@@ -766,4 +766,4 @@ DSW1(config)#ntp server 10.255.255.1
 - Structured verification and troubleshooting
 
 ## Files
-- [All files for this lab](https://github.com/al3zama1/knowledge/tree/main/Labs/Portfolio/LAB-FOLDER/files)
+- [All files for this lab](https://github.com/Al3zama1/knowledge/tree/main/Labs/Portfolio/Multi-VLAN%20Office%20Network/files)
