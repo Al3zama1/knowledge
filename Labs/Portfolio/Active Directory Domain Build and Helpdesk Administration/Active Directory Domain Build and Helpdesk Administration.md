@@ -1,0 +1,160 @@
+---
+tags:
+  - AD
+  - OUs
+  - GPO
+type: lab
+category: portfolio
+date: 2026-12-05
+video:
+---
+## Challenge / Objective
+The objective for this lab is to build a Windows domain from scratch that includes Active Directory, DNS, DHCP, file shares, and policies. It should be set up so that a helpdesk team can handle everyday requests from clients without full admin rights. Its proper configuration will be proved by working through ten realistic tickets.
+
+## Video walkthrough
+![](https://www.youtube.com/watch?v=VIDEO_ID)
+
+## Lab Architecture
+![[Labs/Portfolio/Active Directory Domain Build and Helpdesk Administration/images/topology.png]]
+
+**Network Infrastructure** 
+* The network uses a two-tier network architecture with two distribution switches (`DSW1`, `DSW2`) that act as the core layer and the default gateway for the different VLANs in the network.  
+* At the access layer, two switches (`ASW1`, `ASW2`) provide network connectivity to endpoint devices. 
+* Devices are assigned to different VLANs: Engineering, Sales, Guests, Servers, Management, and IT. 
+* For reaching outside the office network, an edge router (`R1`) provides connectivity to a simulated `ISP` router.
+* For in-depth explanation about the network infrastructure, visit my [[Multi-VLAN Office Network]] lab.
+
+| Node     | VLAN and Subnet      | Addressing                                                        | Switch Port |
+| -------- | -------------------- | ----------------------------------------------------------------- | ----------- |
+| SRV-WIN  | 40, 192.168.11.0/27  | 192.168.11.11 static, gateway 192.168.11.1, DNS 192.168.11.11     | ASW2 e1/1   |
+| FSRV-WIN | 40, 192.168.11.0/27  | 192.168.11.10 static, gateway 192.168.11.1, DNS 192.168.11.11     | ASW2 e0/3   |
+| PC-ENG   | 10, 192.168.10.0/25  | DHCP from SRV-WIN through the relay on both distribution switches | ASW1 e0/2   |
+| HELPDESK | 50, 192.168.11.48/29 | 192.168.11.53 static, gateway 192.168.11.49, DNS 192.168.11.11    | ASW2 e1/2   |
+
+**Active Directory**
+- `SRV-WIN` is a Windows Server that acts as the domain controller. It provides AD DS, DNS and DHCP to every device that joins the domain.
+- `FSRV-WIN` is a second Windows Server that acts as the file server. It hosts the shared folders.
+- `PC-ENG` is a Windows client joined to the domain. Users with different permission levels sign in on this one device, because the lab has limited memory.
+- `HELPDESK` is a second Windows client joined to the domain. It provides technical support, using remote administration tools to manage users and computers.
+
+| Node     | Image                                                        | Role                                               |
+| -------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| SRV-WIN  | Windows Server 2019 Standard Evaluation (Desktop Experience) | Domain controller: AD DS, DNS and DHCP             |
+| FSRV-WIN | Windows Server 2019 Standard Evaluation (Desktop Experience) | File server, domain member                         |
+| PC-ENG   | Windows 11 Pro                                               | Staff client in Engineering, domain member         |
+| HELPDESK | Windows 11 Pro                                               | Remote administration tools, used for support work |
+## Tools & Technologies
+VMware Workstation Pro · Windows Server · Windows 11 Pro · DNS · DHCP 
+
+## What I Implemented
+- [[#Step 1 – Configure Network Settings|Configure Network Settings]]: Created all devices needed for the lab and applied network settings to them.
+- [[#Step 2 – Build a domain controller|Build a domain controller]]: 
+- [[#Step 0 – Configure DHCP|Configure DHCP]]: 
+- [[#Step 0 – Join Domain|Join Domain]]: 
+- 
+
+## Implementation
+### Step 1 – Configure Network Settings
+**Configured on**: SRV-WIN, FSRV-WIN, PC-ENG, HELPDESK  · Shown: SRV-WIN, PC-ENG
+
+All devices are connected to the access layer of the network infrastructure in their respective VLANs and configured with static or automatic IP settings.
+
+![[ad-static-ip-config.png]]
+
+- SRV-WIN has a static IP address (192.168.11.11), so clients and other servers can always find it at the same address.
+- Its DNS server is set to itself, because it hosts the domain's DNS.
+
+**Other devices**: FSRV-WIN and HELPDESK are also configured with static IP and DNS settings following the **Network Infrastructure** table.
+
+![[ad-dhcp-ip-config.png]]
+
+PC-ENG is configured to receive an IP automatically by reaching the DHCP server located in SRV-WIN. 
+### Step 2 – Build a domain controller
+`SRV-WIN` runs Active Directory Domain Services (AD DS) as the domain controller for `withabran.com`. It stores the domain's users, groups and computers and handles their sign-ins.
+
+![[build-domain-controller.png]]
+
+During the AD DS configuration, I created a new forest with the root domain `withabran.com`. The other Windows machines (FSRV-WIN, PC-ENG, and HELPDESK) join this domain.
+
+![[domain-controller-new-forest.png]]
+### Step 3 – Join a Domain
+**Configured on**: PC-ENG, HELPDESK, SRV-WIN  · Shown: PC-ENG
+
+PC-ENG is configured to join the `withabran.com` domain so that Active Directory can authenticate its users and apply Group policy to it. After the join, users sign in with domain accounts instead of local ones, and IT manages the computer's settings from `SRV-WIN` rather than machine by machine.
+
+![[join-computer-domain.png]]
+
+**Other devices**: - FSRV-WIN and HELPDESK join the domain the same way, using the domain administrator's credentials.
+
+![[domain-controller-computers.png]]
+
+All the computers that join the domain will appear under computers in Active Directory and Computers.
+### Step 4 – DHCP Configuration
+**Configured on**: SRV-WIN  · Shown: SRV-WIN
+
+Created pool with the addresses that should be automatically distributed to devices in the engineering department (VLAN 10)
+
+![[domain-controller-dhcp.png]]
+
+* The address range is from `192.168.10.1` to `192.168.10.126`.
+* The address range from `192.168.10.1` to `192.168.10.3` is reserved for the default gateway, and the SVIs (Switch Virtual Interfaces) created at the two distribution switches.
+
+### Step 5 – DNS
+**Configured on**: SRV-WIN  · Shown: SRV-WIN
+
+A DNS record is created for all the devices that join the domain controller, which helps communicate with devices by using their name instead of their configured IP
+
+![[domain-controller-dns.png]]
+
+SRV-WIN can successfully communicate with PC-ENG by using its hostname instead of its IP.
+### Step 6 – OUs and Users
+**Configured on**: SRV-WIN, PC-ENG  · Shown: SRV-WIN, PC-ENG
+
+The domain is organized into Organizational Units (OUs) under a top-level `LabCorp` OU, with one OU for each department and one for servers. Each department OU contains `Users`, `Computers` and `Groups` OUs, so accounts, machines and groups stay separate.
+
+![[add-user-eng.png]]
+
+- FSRV-WIN was placed in the `Servers` OU.
+- PC-ENG was placed in the `Computers` OU inside `Engineering`.
+- HELPDESK was placed in the `Computers` OU inside `IT`.
+- The new users were created in the `Users` OU inside their department's OU.
+
+
+![[add-user-password.png]]
+
+Each user was configured with a default password and is required to change it when logging in for the first time.
+
+![[ad-first-login-password.png]]
+
+When a user (`John Doe`) in the Engineering department tries to login into the PC-ENG for the first time using its domain credentials, it is prompted to change its password.
+
+### Step 7 – Group Policy
+**Configured on**: SRV-WIN, · Shown: SRV-WIN
+
+Created Group Policy Objects (GPOs) to apply settings across the domain from one place.
+
+![[ad-password-policy.png]]
+
+Set a password policy that requires a password of at least 8 characters and left the other settings with their default value. 
+
+![[ad-account-lockout.png]]
+
+Configured an account lockout policy that blocks a user's account after five failed login attempts.
+
+
+## Result & Key Learning Outcomes
+- Built a working Windows domain on an existing network topology. `SRV-WIN` provides AD DS, DNS and DHCP, and the file server and both clients joined it.
+- A domain controller must be reachable by DNS before anything else works. Clients need `SRV-WIN` as their DNS server, or the domain join fails.
+- A DHCP server must be authorized in Active Directory before it answers clients, which stops unauthorized Windows DHCP servers from handing out addresses.
+- Organizing computers and users into OUs lets Group Policy apply to the right machines and people. Servers, workstations and each department are kept separate.
+- Group Policy enforces settings in one place: password and lockout rules at the domain level, and drive maps and Control Panel restrictions at the OU level.
+## Skills Demonstrated
+- Active Directory Domain Services: forest creation, domain controller promotion, domain joins
+- DNS and DHCP administration on Windows Server, including DHCP authorization
+- Organizational Unit design and user and computer account management
+- Group Policy: password and lockout policy, drive mapping with item-level targeting, Control Panel restrictions
+- File server setup with shared folders
+- Troubleshooting domain issues, such as duplicate SIDs, DNS settings and protected OUs
+- Technical documentation
+## Files
+- [All files for this lab](https://github.com/al3zama1/knowledge/tree/main/Labs/Portfolio/LAB-FOLDER/files)
