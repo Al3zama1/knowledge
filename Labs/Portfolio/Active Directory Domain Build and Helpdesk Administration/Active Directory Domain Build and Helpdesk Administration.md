@@ -10,10 +10,8 @@ video:
 ---
 ## Challenge / Objective
 The objective for this lab is to build a Windows domain from scratch that includes Active Directory, DNS, DHCP, file shares, and policies. It should be set up so that a helpdesk team can handle password resets and unlock user accounts.
-
 ## Video walkthrough
 ![](https://www.youtube.com/watch?v=VIDEO_ID)
-
 ## Lab Architecture
 ![[Labs/Portfolio/Active Directory Domain Build and Helpdesk Administration/images/topology.png]]
 
