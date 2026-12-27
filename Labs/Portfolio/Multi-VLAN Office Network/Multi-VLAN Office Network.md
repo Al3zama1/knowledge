@@ -76,15 +76,18 @@ Designed and configured a two-tier (collapsed core) office network with separati
 | 9    | DSW2 e1/0       | ASW2 e0/1       | Trunk                                   |
 **Client Devices**
 
-| Endpoint                                                                                          | Port      | VLAN |
-| ------------------------------------------------------------------------------------------------- | --------- | ---- |
-| PC-ENG (VPC)                                                                                      | ASW1 e0/2 | 10   |
-| PC-SALES (Ubuntu container with an SSH client, to prove SSH is refused from other VLANs)          | ASW1 e0/3 | 20   |
-| ROGUE (Ubuntu container running dnsmasq as a fake DHCP server, shut down until the security test) | ASW1 e1/0 | 10   |
-| PC-GUEST (VPC)                                                                                    | ASW2 e0/2 | 30   |
-| SRV (Ubuntu container)                                                                            | ASW2 e0/3 | 40   |
-| SRV-WIN (Windows Server 2019 VM in GNS3 as a DHCP server)                                         | ASW2 e1/1 | 40   |
-| PC-ADMIN (Ubuntu container with an SSH client and static IP of 192.168.11.52)                     | ASW2 e1/0 | 50   |
+| Endpoint                                                                                                | Port      | VLAN |
+| ------------------------------------------------------------------------------------------------------- | --------- | ---- |
+| PC-ENG-00 (Alpine Linux)                                                                                | ASW1 e0/2 | 10   |
+| PC-ENG-01 (VPC)                                                                                         | ASW1 e0/3 | 10   |
+| ROGUE (Alpine Linux container running dnsmasq as a fake DHCP server, shut down until the security test) | ASW1 e1/2 | 10   |
+| PC-SALES-00 (Alpine Linux)                                                                              | ASW1 e1/0 | 20   |
+| PC-SALES-01 (VPC)                                                                                       | ASW1 e1/1 | 20   |
+| PC-GUEST-00 (VPC)                                                                                       | ASW2 e0/2 | 30   |
+| PC-GUEST-01 (VPC)                                                                                       | ASW2 e0/3 | 30   |
+| SRV (Alpine Linux)                                                                                      | ASW2 e1/0 | 40   |
+| SRV-WIN (Windows Server 2019 VM in GNS3 as a DHCP server)                                               | ASW2 e1/1 | 40   |
+| PC-ADMIN (Alpine Linux)                                                                                 | ASW2 e1/2 | 50   |
 ## Tools & Technologies
 GNS3 · Cisco IOS · VLANs · Rapid PVSP · EtherChannel · STP · Port Security · DHCP Snooping · DAI · SSH · FHRP · SVIs
 ## What I Implemented
@@ -96,7 +99,7 @@ GNS3 · Cisco IOS · VLANs · Rapid PVSP · EtherChannel · STP · Port Security
 - [[#Step 6 – Inter-VLAN Routing|Inter-VLAN Routing]]:  Configured Rapid PVST+ with a different root bridge per VLAN to load-balance traffic between both distribution switches.
 - [[#Step 8 - First Hop Redundancy|First Hop Redundancy]]: Configured both distribution switches as the default gateways with only one being active at a time. In the event of a failure, the other switch takes over.
 - [[#Step 9 - Edge and Internet Access|Edge and Internet Access]]: Configured the connection between the edge router and a simulated ISP, which clients can use to simulate outside the network communication.
-- [[#Step 10 - DHCP|DHCP]]: A dedicated DHCP server running on Windows server assigns IPs automatically to clients in the network.
+- [[#Step 10 - Static & Dynamic IP Assignment|Static & Dynamic IP Assignment]]: A dedicated DHCP server running on Windows server assigns IPs automatically to clients in the network.
 - [[#Step 11 - Security|Security]]: Access switches are configured with port security, DHCP snooping, and Dynamic ARP Inspection to limit unauthorized access and prevent attacks like DHCP and ARP poisoning.
 - [[#Step 12 - ACL|ACL]]: Restricted access to certain parts of the network by implementing Access Control Lists (ACLs) at the distribution layer.
 - [[#Step 13 - Management|Management]]: Locked down access to the management VLAN to authorize only SSH connections from the IT VLAN.
@@ -133,8 +136,8 @@ DSW1(config-if-range)#shutdown
 **Other devices**: DSW2, ASW1, ASW2, and ISP apply the same configuration with the same commands.
 * Each device is assigned their own unique hostname.
 * Each interface description names the neighbor at the other end of the link from the **Network Links** table. For example, ASW1's e0/0 port is assigned `R1-E0/0`.
-* On the access switches, ports facing endpoints are described after the client from the **Client Devices** table. For example, ASW1's e0/2 port is assigned `PC-ENG`.
-* ASW1's e1/0 port is not given a description and remains active on purpose to carry out a rogue attack during the security section of the lab.
+* On the access switches, ports facing endpoints are described after the client from the **Client Devices** table. For example, ASW1's e0/2 port is assigned `PC-ENG-00`.
+* ASW1's e1/2 port is not given a description and remains active on purpose to carry out a rogue attack during the security section of the lab.
 
 **Why**: 
 * The **hostname** shows up in the console prompt, logs, CDP, and helps determine which device you're on.
@@ -168,29 +171,51 @@ The wildcard masks were calculated using the subnet table above. They will be us
 | 40   | 192.168.11.0/27   | 0.0.0.31      |
 | 50   | 192.168.11.48/29  | 0.0.0.7       |
 | 99   | 192.168.11.32/28  | 0.0.0.15      |
+Wildcard masks behave opposite to subnet masks. In a subnet mask, all 1 bits must match and the opposite is true for wildcard masks where all 0 bits must match. A quick way to calculate the wildcard mask is to simply subtract the network address from the broadcast address. For example, for `192.168.10.0/25` the wildcard mask is `0.0.0.127` because 127 - 0 is equal to 127. The wildcard mask indicates that the first 3 octets must match exactly and on the last octet, only the first bit must match. The 127 is the largest value of the last 7 remaining bits that can be any value.
 
-Wildcard masks behave opposite to subnet masks. In a subnet mask, all 1 bits must match and the opposite is true for wildcard masks where all 0 bits must match. A quick way to calculate the wildcard mask is to simply subtract the network address from the broadcast address. For example, for `192.168.10.0/25` the wildcard mask is `0.0.0.127` because 127 - 0 is equal to 127. The wildcard mask indicates that the first 3 octets must match exactly and on the last octet only the first bit must match. The 127 is the largest value of the last 7 remaining bits that can be any value.
+**Management Static Addresses**
+Static IPs are assigned to switches and routers to reach them for management purposes.
+Switches are assigned an IP in the management VLAN (99) and routers in a loopback interface.
 
-**Static Addresses**
-Static IPs are assigned to devices that should have a permanent IP like servers and network devices.
+| Device | VLAN/Interface | Address       | Gateway (HSRP Virtual IP) |
+| ------ | -------------- | ------------- | ------------------------- |
+| DSW1   | 99             | 192.168.11.34 | 192.168.11.33             |
+| DSW2   | 99             | 192.168.11.35 | 192.168.11.33             |
+| ASW1   | 99             | 192.168.11.36 | 192.168.11.33             |
+| ASW2   | 99             | 192.168.11.37 | 192.168.11.33             |
+| ISP    | Loopback 0     | 192.0.2.1     | N/A                       |
+| R1     | Loopback 0     | 10.255.255.1  | N/A                       |
+
+**Devices Static Addresses**
+Servers and the administrator computer are assigned a static IP address.
 
 | Device   | VLAN | Address       | Gateway (HSRP Virtual IP) |
 | -------- | ---- | ------------- | ------------------------- |
-| DSW1     | 99   | 192.168.11.34 | 192.168.11.33             |
-| DSW2     | 99   | 192.168.11.35 | 192.168.11.33             |
-| ASW1     | 99   | 192.168.11.36 | 192.168.11.33             |
-| ASW2     | 99   | 192.168.11.37 | 192.168.11.33             |
 | PC-ADMIN | 50   | 192.168.11.52 | 192.168.11.49             |
 | SRV      | 40   | 192.168.11.10 | 192.168.11.1              |
-| WINSRV   | 40   | 192.168.11.11 | 192.168.11.1              |
-**DSW1 and DSW2 SVI Static Addresses**
-DSW1 and DSW2 are responsible for performing inter-VLAN routing, therefore they must create a SVI (Switch Virtual Interface) for the VLANs they should route traffic for. Each SVI is assigned a static IP.
+| SRV-WIN  | 40   | 192.168.11.11 | 192.168.11.1              |
+
+**SVI Static Addresses**
+DSW1 and DSW2 are responsible for performing inter-VLAN routing, therefore they must have a SVI (Switch Virtual Interface) for the VLANs they should route traffic for. Each SVI is assigned a static IP.
 
 | Device | VLAN 10      | VLAN 20        | VLAN 30        | VLAN 40      | VLAN 50       | VLAN 99       |
 | ------ | ------------ | -------------- | -------------- | ------------ | ------------- | ------------- |
 | DSW1   | 192.168.10.2 | 192.168.10.194 | 192.168.10.130 | 192.168.11.2 | 192.168.11.50 | 192.168.11.34 |
 | DSW2   | 192.168.10.3 | 192.168.10.195 | 192.168.10.131 | 192.168.11.3 | 192.168.11.51 | 192.168.11.35 |
-### Step 3 – VLANs, Trunks, and Native VLAN
+
+**Router & Switch Interface Static Addresses**
+Router interfaces and routed ports on the distribution switches are assigned static IP addresses.
+
+| Device | Interface | IP           |
+| ------ | --------- | ------------ |
+| R1     | e0/0      | 10.255.0.1   |
+| R1     | e0/1      | 10.255.0.5   |
+| R1     | e0/2      | 198.51.100.2 |
+| ISP    | e0/0      | 198.51.100.1 |
+| DSW1   | e0/0      | 10.255.0.2   |
+| DSW2   | e0/0      | 10.255.0.6   |
+
+### Step 3 – VLANs, Trunks, Native VLAN & Routed Ports
 **Configured on**: DSW1, DSW2, ASW1, ASW2  · Shown: DSW1 (VLANS and trunks), ASW1 (access ports)
 
 **VLANs** 
@@ -249,18 +274,18 @@ Switch ports that connect to client devices are locked to a single VLAN.
 ```text
 ASW1> enable
 ASW1# configure terminal
-ASW1(config)# interface range e0/2, e1/0
+ASW1(config)# interface range e0/2-3, e1/2
 ASW1(config-if-range)# switchport mode access
 ASW1(config-if-range)# switchport access vlan 10
 ASW1(config-if-range)# switchport nonegotiate
-ASW1(config-if-range)# interface e0/3
+ASW1(config-if-range)# interface range e1/0-1
 ASW1(config-if)# switchport mode access
 ASW1(config-if)# switchport access vlan 20
 ASW1(config-if)# switchport nonegotiate
 ```
 
 **Other devices** :  ASW2 applies the same commands, with the ports and VLANs from the **Client Devices** table.
-* `e0/2` VLAN 30, `e0/3` VLAN 40, `e1/1` VLAN 40, and `e1/0` VLAN 50.
+* `e0/2-3` VLAN 30, `e1/0-1` VLAN 40, and `e1/2 VLAN 50.
 
 **Unused ports**
 All unused ports are moved into a parking VLAN and kept shutdown.
@@ -271,13 +296,22 @@ ASW1# configure terminal
 ASW1(config)# interface range e1/1-3, e2/0-3, e3/0-3
 ASW1(config-if-range)# switchport mode access
 ASW1(config-if-range)# switchport access vlan 998
-ASW1(config-if-range)# shutdown
 ```
 
 **Other devices**: All other switches use the same commands to park each of their unused ports.
 
 **Why**:
 * **Parking unused ports** in VLAN 998, which isn't allowed on any trunk, means a spare port enabled by mistake still can't reach anything.
+
+**Routed Ports**
+Ports on DSW1 and DSW2 that connect to R1 must be configured as routed because they will be assigned an IP.
+
+```
+DSW1(config)#interface e0/0
+DSW1(config-if)#no switchport
+```
+
+**Other devices**: DSW2 performs the same command on its e0/0 port that connects to R1.
 ### Step 4 – EtherChannel (LACP)
 **Configured on**: DSW1, DSW2  · Shown: DSW1
 
@@ -501,28 +535,41 @@ R1(config)ip nat inside source list NAT-INSIDE interface e0/2 overload
 ```
 
 The office network uses private addresses, which cannot be used to travel out to the internet. Therefore, network address translation (PAT) is used so requests traveling out to the ISP use the public IP configured on R1's e0/2 port.
-### Step 10 - DHCP
-**Configured on**: DSW1, DSW2, SRV-WIN, PC-ENG, PC-SALES, PC-GUEST  · Shown: DSW1, SRV-WIN, PC-ENG, PC-SALES, PC-GUEST
+### Step 10 - Static & Dynamic IP Assignment
+**Configured on**: DSW1, DSW2, SRV-WIN, Engineering clients, Sales Clients, Guest clients  · Shown: DSW1, SRV-WIN, PC-ENG-00, PC-SALES-00, PC-GUEST-00
 
-A dedicated Dynamic Host Configuration Protocol (DHCP) server configured on Windows server automatically assigns IPs to devices in the network.
+Network connected devices can be configured manually with a static IP or be configured to receive an IP dynamically through DHCP.
+
+![[winsrv-ip-assignment.png]]
+
+SRV-WIN is configured with a permanent IP that will not change automatically.
+
+**Other devices**: SRV, PC-ADMIN are also configured with a static IP by going through their respective network configuration options.
+
+**DHCP Server Configuration**
+SRV-WIN is configured as the Dynamic Host Configuration Protocol (DHCP) server.
 
 ![[dhcp-scopes.png]]
 
 The DHCP server is responsible for assigning IPs to devices in the Engineering, sales, and Guests departments. The appropriate IP reservations were made to avoid assigning IPs reserved for specific purposes like SVIs and default gateways.
 
 ```text
-PC-SALES > ip dhcp
-DORA IP 192.168.10.196/26 GW 192.168.10.193
+PC-ENG-00:~# ip route
+default via 192.168.10.1 dev eth0 metric 1702
+192.168.10.0/25 dev eth0 proto kernel scope link src 192.168.10.4
 
-PC-GUEST> ip dhcp
+PC-SALES-00:~# ip route
+default via 192.168.10.193 dev eth0 metric 1838
+192.168.10.192/26 dev eth0 proto kernel scope link src 192.168.10.196
+
+PC-GUEST-00> ip dhcp
 DORA IP 192.168.10.132/26 GW 192.168.10.129
 
-PC-ENG:~# ip route
-default via 192.168.10.1 dev eth0 metric 498
-192.168.10.0/25 dev eth0 proto kernel scope link src 192.168.10.4
 ```
 
 Devices in the Engineering, Sales, and Guest VLANs receive an IP automatically.
+
+**DHCP Relay Configuration**
 
 ```text
 DSW1(config)#interface vlan 10
