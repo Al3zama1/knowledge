@@ -332,6 +332,9 @@ DSW1(config-if)# switchport trunk allowed vlan 10,20,30,40,50,99
 **Why**:
 * A logical link must be created to group the redundant links between DSW1 and DSW2 to prevent STP from blocking all, but one in its attempt to prevent loops.
 ### Step 5 – Spanning Tree
+```markdown
+**Theory**: [[The Need for Spanning Tree]] · [[Classical Spanning Tree]]
+```
 **Configured on**: DSW1, DSW2, ASW1, ASW2  · Shown: DSW1, DSW2
 
 Spanning Tree is configured on all switches to prevent loops as a result of the redundant links between them. DSW1 and DSW2 are configured as the primary and secondary root bridges for a set amount of VLANs to distribute load among both and prevent wasted bandwidth.
