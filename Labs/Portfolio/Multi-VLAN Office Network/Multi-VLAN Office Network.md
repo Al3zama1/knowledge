@@ -84,7 +84,7 @@ Designed and configured a two-tier (collapsed core) office network with separati
 | SRV-WIN (Windows Server 2019 VM in GNS3 as a DHCP server)                                               | ASW2 e1/1 | 40   |
 | PC-ADMIN (Alpine Linux)                                                                                 | ASW2 e1/2 | 50   |
 ## Tools & Technologies
-GNS3 · Cisco IOS · VLANs · Rapid PVSP+ · EtherChannel · STP · Port Security · DHCP Snooping · DAI · SSH · FHRP · SVIs
+GNS3 · Cisco IOS · VLANs · Rapid PVST+ · EtherChannel · STP · Port Security · DHCP Snooping · DAI · SSH · FHRP · SVIs
 ## What I Implemented
 - [[#Step 1 – Base Configuration|Base Configuration]]: Configured network devices with a hostname, domain name, login banner, assigned interface descriptions, and disabled unused ports.
 - [[#Step 2 – VLSM Addressing Plan|VLSM Addressing Plan]]:  Subnetted the given address block with VLSM and document every VLAN, gateway, and range.
