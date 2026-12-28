@@ -1,3 +1,12 @@
+---
+title: Classical Spanning Tree
+description: How STP elects a root bridge and chooses which ports forward or block.
+tags:
+  - switching
+  - stp
+type: note
+date: 2026-12-27
+---
 Spanning Tree Protocol (STP) prevents the formation of Layer 2 loops in redundant Local Area Network (LAN) topologies by placing redundant ports in a blocking state. These ports act as backups that can enter a forwarding state if an active port fails. By selecting which ports are forwarding and which ports are blocked, STP creates a single active path between any two devices.
 
 STP performs the following network convergence steps in this exact order to guarantee a LAN without loops:
