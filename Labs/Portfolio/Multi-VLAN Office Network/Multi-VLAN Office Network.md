@@ -769,7 +769,7 @@ PING 192.168.11.35 (192.168.11.35) 56(84) bytes of data.
 ### Step 13 - Management
 **Configured on**: all network devices  · Shown: DSW1, R1
 
-Configured network devices with a management IP and access list to restrict what devices are allowed to remotely connect to them and through which mechanism.
+Configured network devices with an IP address in their management VLAN for remote communication. An access list is also added to each of them to restrict what devices are allowed to connect to them remotely and through which mechanism.
 
 **Management IP**
 R1 is configured with a loopback address that can be used to remotely access it.
@@ -795,7 +795,7 @@ It is important for ASW1 and ASW2 to disable routing with the `no ip routing` co
 **Other devices**: DSW2, ASW1, ASW2 use the same commands to configure their respective management IP from the **Management Static Addresses**.
 
 **Management Access List**
-Created an access list on every network device to limit what devices are allowed remotely connect to the network devices and through which mechanism.
+Created an access list on every network device to restrict the devices allowed to remotely connect to them and through which mechanism.
 
 ```text
 DSW1(config)#ip access-list standard VTY-ADMIN
