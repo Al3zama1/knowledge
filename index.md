@@ -35,7 +35,7 @@ Many labs link back to the notes that explain the theory behind them.
 ## More from me
 
 - **Portfolio:** [withabran.com](https://withabran.com), with an overview of my projects and skills
-- **YouTube:** [Tech with Abran](https://www.youtube.com/@TechWithAbran), with video walkthroughs of the labs and explainer videos
+- **YouTube:** [Abran Lezama](https://www.youtube.com/@AbranLezama), with video walkthroughs of the labs and explainer videos
 - **GitHub:** [the source for this site](https://github.com/Al3zama1/knowledge)
 
 > [!note]
