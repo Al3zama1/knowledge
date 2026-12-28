@@ -14,10 +14,6 @@ video:
 ---
 ## Overview
 Designed and configured a two-tier (collapsed core) office network with separation of traffic, redundancy, and security in mind. The network is segmented into six isolated groups: Engineering, Sales, Guests, Servers, Management, and IT. Redundancy is incorporated at the distribution layer and the default gateway to prevent loss of communication between devices in the event of something going wrong, like a hardware failure. The access layer is protected with essential security measures like port security, DHCP snooping, and Dynamic ARP Inspection to prevent unauthorized users/devices from gaining access into the network.
-
-## Video walkthrough
-![](https://www.youtube.com/watch?v=VIDEO_ID)
-
 ## Lab Architecture
 ![[Labs/Portfolio/Multi-VLAN Office Network/images/topology.png]]
 **Overall Design**
