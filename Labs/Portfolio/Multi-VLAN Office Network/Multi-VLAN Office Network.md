@@ -87,10 +87,11 @@ GNS3 · Cisco IOS · VLANs · Rapid PVSP · EtherChannel · STP · Port Security
 ## What I Implemented
 - [[#Step 1 – Base Configuration|Base Configuration]]: Configured network devices with a hostname, domain name, login banner, assigned interface descriptions, and disabled unused ports.
 - [[#Step 2 – VLSM Addressing Plan|VLSM Addressing Plan]]:  Subnetted the given address block with VLSM and document every VLAN, gateway, and range.
-- [[#Step 3 – VLANs, Trunks, and Native VLAN|VLANs, Trunks, and Native VLAN]]:  Configured access ports, 802.1Q trunks, a custom native VLAN, parked unused ports, configured allowed VLANs on trunks, and disabled DTP.
+- [[#Step 3 – VLANs, Trunks, Native VLAN & Routed Ports|VLANs, Trunks, Native VLAN & Routed Ports]]:  Configured access ports, 802.1Q trunks, a custom native VLAN, parked unused ports, configured allowed VLANs on trunks, and disabled DTP.
 - [[#Step 4 – EtherChannel (LACP)|EtherChannel (LACP)]]:  Bundled the distribution uplinks into a LACP EtherChannel.
-- [[#Step 5 – Spanning Tree|Spanning Tree (PVST+)]]:  Configured Rapid PVST+ with a different root bridge per VLAN to load-balance traffic between both distribution switches.
+- [[#Step 5 – Spanning Tree|Spanning Tree (PVST+)]]:  Configured Rapid PVST+ with a different root bridge per VLAN to load-balance traffic between both distribution switches.`
 - [[#Step 6 – Inter-VLAN Routing|Inter-VLAN Routing]]:  Configured Rapid PVST+ with a different root bridge per VLAN to load-balance traffic between both distribution switches.
+- [[#Step 7 - Routing|Routing]]: Configured OSPF so the distribution switches and R1 share routes automatically.
 - [[#Step 8 - First Hop Redundancy|First Hop Redundancy]]: Configured both distribution switches as the default gateways with only one being active at a time. In the event of a failure, the other switch takes over.
 - [[#Step 9 - Edge and Internet Access|Edge and Internet Access]]: Configured the connection between the edge router and a simulated ISP, which clients can use to simulate outside the network communication.
 - [[#Step 10 - Static & Dynamic IP Assignment|Static & Dynamic IP Assignment]]: A dedicated DHCP server running on Windows server assigns IPs automatically to clients in the network.

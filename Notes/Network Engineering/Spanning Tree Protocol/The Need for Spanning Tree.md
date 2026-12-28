@@ -1,3 +1,12 @@
+---
+title: The Need for Spanning Tree
+description: Why redundant switch links cause Layer 2 loops and broadcast storms, shown with an ARP request in a lab with STP disabled and then enabled.
+tags:
+  - switching
+  - stp
+type: note
+date: 2026-12-27
+---
 ![[article-img.webp]]
 
 Local Area Network (LAN) redundancy is a foundational element of fault‑tolerant network design. By introducing alternate physical paths, redundancy eliminates single points of failure and ensures that traffic can continue flowing even when a link or device goes down. However, redundant Layer 2 paths also create the potential for loops, which can quickly destabilize an entire network. Without a control mechanism such as the Spanning Tree Protocol (STP), redundant links can trigger broadcast storms, MAC address flapping, and widespread connectivity loss.
