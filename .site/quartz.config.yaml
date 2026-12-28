@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
 configuration:
-  pageTitle: Tech with Abran
+  pageTitle: Abran Lezama
   pageTitleSuffix: ""
   enableSPA: true
   enablePopovers: true
