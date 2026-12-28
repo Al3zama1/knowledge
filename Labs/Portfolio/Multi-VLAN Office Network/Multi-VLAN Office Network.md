@@ -1,12 +1,10 @@
 ---
 tags:
   - switching
-  - Routing
-  - DHCP
-  - EtherChannel
+  - routing
+  - vlans
+  - dhcp
   - security
-  - VLANS
-  - STP
 type: lab
 category: portfolio
 date: 2026-12-01

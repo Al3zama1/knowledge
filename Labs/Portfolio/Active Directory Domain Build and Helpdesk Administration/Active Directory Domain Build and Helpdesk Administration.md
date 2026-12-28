@@ -1,8 +1,9 @@
 ---
 tags:
-  - AD
-  - OUs
-  - GPO
+  - active-directory
+  - group-policy
+  - windows-server
+  - helpdesk
 type: lab
 category: portfolio
 date: 2026-12-05
