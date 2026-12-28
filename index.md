@@ -1,5 +1,5 @@
 ---
-title: Learn with Abran
+title: Abran Lezama
 description: Notes on networking, IT, and systems, plus full walkthroughs of my home labs.
 ---
 
