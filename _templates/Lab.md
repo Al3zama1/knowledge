@@ -1,8 +1,12 @@
 ---
-tags: [lab]
+title:
+description:
+tags:
+  - lab
 type: lab
 category: portfolio
-date: {{date:YYYY-MM-DD}}
+date:
+  "{ date:YYYY-MM-DD }":
 video:
 ---
 ## Challenge / Objective
