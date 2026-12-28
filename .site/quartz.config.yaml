@@ -221,7 +221,7 @@ plugins:
     options:
       links:
         Portfolio: https://withabran.com
-        GitHub: https://github.com/Al3zama1/knowledge
+        GitHub: https://github.com/Al3zama1
         YouTube: https://www.youtube.com/@AbranLezama
     layout:
       position: footer
