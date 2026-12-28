@@ -84,3 +84,6 @@ PC1> ping 192.168.1.2
 With STP active, the redundant path is safely blocked, and communication remains stable between PC1 and PC2.
 ## Conclusion
 LAN redundancy is essential for building resilient, fault‑tolerant networks. However, redundant Layer 2 paths must be controlled to prevent broadcast storms, MAC address flapping, and widespread connectivity issues. As demonstrated in the lab, even a simple ARP request can destabilize a network when STP is disabled. For this reason, STP or one of its modern variants such as RSTP or MSTP is almost always deployed alongside redundant switching topologies.
+
+## See it in a lab
+- [[Multi-VLAN Office Network#Step 5 – Spanning Tree|Splitting root bridges across two switches]]

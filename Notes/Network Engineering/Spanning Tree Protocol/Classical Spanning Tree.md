@@ -124,3 +124,6 @@ Spanning Tree is a timer‑driven protocol that uses coordinated timers to contr
 - The **Max Age** is the period a switch will wait after seizing to receive BPDUs, before it starts to reconsider its STP choices.
 ## Spanning Tree Shortcomings
 Spanning Tree can be considered slow for today’s standards due to the time it takes a port to transition to the forwarding state. A port will first wait 20 seconds after seizing to receive BPDUs before it transitions to the Listening State. After remaining 15 seconds there, it will transition to the Learning state and remain there for another 15 seconds. In total a port can take a total of 50 seconds to reach the forwarding state. Because of this, a newer much faster version known as Rapid Spanning Tree that does not rely on timers is now the preferred option.
+
+## See it in a lab
+- [[Multi-VLAN Office Network#Step 5 – Spanning Tree|Splitting root bridges across two switches]]
