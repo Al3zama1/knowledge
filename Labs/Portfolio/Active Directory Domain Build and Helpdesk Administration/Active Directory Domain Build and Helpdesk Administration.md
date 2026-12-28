@@ -8,6 +8,8 @@ type: lab
 category: portfolio
 date: 2026-12-05
 video:
+title: Active Directory Domain Build and Helpdesk Administration
+description: Building a Windows domain from scratch with DNS, DHCP, file shares, and Group Policy, then delegating password resets and account unlocks to a helpdesk team.
 ---
 ## Challenge / Objective
 The objective for this lab is to build a Windows domain from scratch that includes Active Directory, DNS, DHCP, file shares, and policies. It should be set up so that a helpdesk team can handle password resets and unlock user accounts.
