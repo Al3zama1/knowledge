@@ -591,6 +591,17 @@ DSW1 and DSW2 function as DHCP relay agents that forward requests towards the DH
 
 Secured access switches with port security, DHCP snooping, and Dynamic ARP inspection to prevent attacks like DHCP and ARP poisoning. A DHCP poisoning attack is carried out before and after the implementation of these security measures to test their effectiveness.
 
+**Rogue Client IP Configuration**
+The rogue client assigns itself a static IP and default gateway.
+
+```
+ROGUE:~# ip route
+default via 192.168.10.1 dev eth0
+192.168.10.0/25 dev eth0 proto kernel scope link src 192.168.10.126
+```
+
+- A client that accepts the offer sends its traffic to the rogue first. With IP forwarding enabled, the rogue can inspect the traffic and pass it on to the legitimate gateway, so the client doesn't notice.
+
 **Rogue attack simulation**
 Create `/etc/dnsmasq-rogue.conf` with the following content:
 
@@ -601,38 +612,49 @@ bind-interfaces
 dhcp-range=192.168.10.100,192.168.10.110,255.255.255.128,12h
 dhcp-option=option:router,192.168.10.126
 dhcp-option=option:dns-server,192.168.10.126
+dhcp-authoritative
 log-dhcp
 ```
 
-The ROGUE node configures a DHCP server in the range of `192.168.10.100` to `192.168.10.110` and sets the default gateway as `255.255.255.128`.
+The ROGUE node configures a DHCP server in the range of `192.168.10.100` to `192.168.10.110` and offers its own IP (`192.168.10.126`) as the default gateway to other clients. A client that accepts the offer sends its traffic to the rogue client first, the traffic is inspected, and then forwarded to the legitimate default gateway. The client never notices that this is taking place.
 
 ```text
 dnsmasq --conf-file=/etc/dnsmasq-rogue.conf --no-daemon
 ```
 
 ```text
-dnsmasq-dhcp: 2184855102 DHCPREQUEST(eth0) 192.168.10.105 02:42:09:75:f0:00
-dnsmasq-dhcp: 2184855102 tags: eth0
-dnsmasq-dhcp: 2184855102 DHCPACK(eth0) 192.168.10.105 02:42:09:75:f0:00
-dnsmasq-dhcp: 2184855102 requested options: 1:netmask, 3:router, 6:dns-server, 12:hostname,
+dnsmasq-dhcp: 26875003 client provides name: PC-ENG-01
+dnsmasq-dhcp: 26875003 DHCPREQUEST(eth0) 192.168.10.107 00:50:79:66:68:02
+dnsmasq-dhcp: 26875003 tags: eth0
+dnsmasq-dhcp: 26875003 DHCPACK(eth0) 192.168.10.107 00:50:79:66:68:02 PC-ENG-01
+dnsmasq-dhcp: 26875003 requested options: 1:netmask, 3:router, 6:dns-server, 15:domain-name
 ```
 
-The DHCP server executes in the background and eventually receives a request from PC-ENG.
+The DHCP server executes in the background and eventually receives a request from PC-ENG-01.
 
 ```text
-PC-ENG:~# ip route
-default via 192.168.10.126 dev eth0 metric 781
-192.168.10.0/25 dev eth0 proto kernel scope link src 192.168.10.105
+PC-ENG-01> show ip
+
+NAME        : PC-ENG-01[1]
+IP/MASK     : 192.168.10.107/25
+GATEWAY     : 192.168.10.126
+DNS         : 192.168.10.126
+DHCP SERVER : 192.168.10.126
+DHCP LEASE  : 43060, 43200/21600/37800
+MAC         : 00:50:79:66:68:02
+LPORT       : 20000
+RHOST:PORT  : 127.0.0.1:30000
+MTU         : 1500
 ```
 
 PC-ENG received an IP in the range of the DHCP server configured by the ROGUE node.
 
 **Port Security**
-Implemented port security at the access layer to limit the number of mac addresses an access port is able to learn. Portfast was also implemented to rapidly transition access port to forwarding without the need to go through the spanning-tree states.
+Implemented port security at the access layer to limit the number of mac addresses an access port is able to learn. PortFast was also implemented to rapidly transition access ports to forwarding without the need to go through the spanning-tree states.
 
 ```text
 ASW1# configure terminal
-ASW1(config)# interface range e0/2-3, e1/0
+ASW1(config)# interface range e0/2-3, e1/0-2
 ASW1(config-if-range)# spanning-tree portfast
 ASW1(config-if-range)# spanning-tree bpduguard enable
 ASW1(config-if-range)# switchport port-security
@@ -641,7 +663,7 @@ ASW1(config-if-range)# switchport port-security mac-address sticky
 ASW1(config-if-range)# switchport port-security violation restrict
 ```
 
-**Other devices**: ASW2 uses the same commands on its ports connected to end devices (e0/2-3, e1/0-1).
+**Other devices**: ASW2 uses the same commands on its ports connected to end devices (e0/2-3, e1/0-2).
 
 **DHCP Snooping & ARP Inspection**
 Configured ARP inspection and DHCP snooping at the access layer to configure trusted and untrusted interfaces, which influences what ASW1 and DSW2 do with ARP and DHCP messages that go through them.
@@ -667,13 +689,15 @@ ASW1(config-if-range)# ip arp inspection trust
 PC-ENG received an IP from the legitimate DHCP server instead of the ROGUE node after the security measures were implemented.
 
 ```
-PC-ENG:~# ip route
-default via 192.168.10.1 dev eth0 metric 783
-192.168.10.0/25 dev eth0 proto kernel scope link src 192.168.10.4
+PC-ENG-01> ip dhcp
+DORA IP 192.168.10.4/25 GW 192.168.10.1
 ```
 ### Step 12 - ACL
 **Configured on**: DSW1, DSW2  · Shown: DSW1
 Access control lists (ACLs) are implemented to limit communication between subnets in the network.
+
+**Guest VLAN ACL**
+An inbound ACL is applied to SVI 30 to only allow clients in the GUEST VLAN to reach the DHCP server, the internet (ISP), and block all attempts of communication with other internal VLANs.
 
 ```text
 DSW1(config)#ip access-list extended GUEST-IN
@@ -689,16 +713,25 @@ DSW1(config-ext-nacl)#interface vlan 30
 DSW1(config-if)#ip access-group GUEST-IN in
 ```
 
-An inbound ACL is applied to SVI 30 to only allow clients in the GUEST VLAN to reach the DHCP server, the internet (ISP), and block all attempts of communication with other internal VLANs.
-
 **Other devices**: DSW2 applies the same configuration on its SVI 30.
 
+```text
+PC-GUEST-00> ip dhcp
+DORA IP 192.168.10.133/26 GW 192.168.10.129
+
+PC-GUEST-00> ping 192.168.10.197
+*192.168.10.131 icmp_seq=1 ttl=255 time=2.211 ms (ICMP type:3, code:13, Communication administratively prohibited)
+```
+
+PC-GUEST-00 can successfully receive an IP from the DHCP server, but attempts to communicate with clients in other VLANs are blocked.
+
+**Management VLAN ACL**
 ACLs are also implemented to restrict access to the management VLAN only to devices in the IT VLAN.
 
 ```text
 DSW1(config)#ip access-list extended TO-MGMT
 DSW1(config-ext-nacl)#10 permit ip 192.168.11.48 0.0.0.7 192.168.11.32 0.0.0.15
-DSW1(config-ext-nacl)#30 deny ip any any log
+DSW1(config-ext-nacl)#20 deny ip any any log
 DSW1(config-ext-nacl)#interface vlan 99
 DSW1(config-if)#ip access-group TO-MGMT out
 DSW1(config-if)#exit
@@ -720,9 +753,48 @@ Two ACLs are used to ensure that only devices in the IT VLAN will reach the Mana
 
 **Why**
 * The `BLOCK-MGMT` is needed in addition to the `TO-MGMT` because without it clients in other VLANS can still reach the Management VLAN in DSW1 and DSW2.  This is because `TO-MGMT` is only applied when requests leave the distribution layer toward the access layer in VLAN 30.
-### Step 13 - Management
-**Configured on**: all network devices  · Shown: DSW1
 
+A client in the Engineering VLAN is blocked when it tries to communicate with hosts in the Management VLAN. Only clients in the IT VLAN can successfully communicate with the Management VLAN.
+
+```text
+PC-ENG-01> ping 192.168.11.35
+
+*192.168.10.2 icmp_seq=1 ttl=255 time=2.700 ms (ICMP type:3, code:13, Communication administratively prohibited)
+
+PC-ADMIN:~# ping 192.168.11.35
+PING 192.168.11.35 (192.168.11.35) 56(84) bytes of data.
+64 bytes from 192.168.11.35: icmp_seq=1 ttl=255 time=2.68 ms
+64 bytes from 192.168.11.35: icmp_seq=2 ttl=255 time=4.47 ms
+```
+### Step 13 - Management
+**Configured on**: all network devices  · Shown: DSW1, R1
+
+Configured network devices with a management IP and access list to restrict what devices are allowed to remotely connect to them and through which mechanism.
+
+**Management IP**
+R1 is configured with a loopback address that can be used to remotely access it.
+
+```text
+R1(config)#interface loopback 0
+R1(config-if)#ip address 10.255.255.1 255.255.255.255
+```
+
+Switches are configured with an IP in the management VLAN (99) and a default gateway.
+
+```text
+DSW1(config)#interface vlan 99
+DSW1(config-if)#ip address 192.168.11.34 255.255.255.240
+
+DSW1(config)#ip default-gateway 192.168.11.33
+```
+
+It is important for ASW1 and ASW2 to disable routing with the `no ip routing` command in global configuration mode. Otherwise, the `default-gateway` command will be ignored and they will not reply back to requests.
+
+**Why a default gateway**: the default gateway allows switches to send replies back to the device communicating with it remotely.
+
+**Other devices**: DSW2, ASW1, ASW2 use the same commands to configure their respective management IP from the **Management Static Addresses**.
+
+**Management Access List**
 Created an access list on every network device to limit what devices are allowed remotely connect to the network devices and through which mechanism.
 
 ```text
@@ -737,13 +809,7 @@ DSW1(config-line)#transport input ssh
 
 **Other devices**: DSW2, ASW1, ASW2, and R1 use the same configuration to restrict remote access.
 
-R1 is configured with a loopback address that can be used to remotely access it.
-
-```text
-R1(config)#interface loopback 0
-R1(config-if)#ip address 10.255.255.1 255.255.255.255
-```
-
+**SSH Version Configuration**
 All network devices are configured with SSH version 2 and keys needed for SSH are created. Additionally, a local user is created that can be used to remotely gain access to the network devices.
 
 ```text
@@ -764,17 +830,26 @@ Network time protocol (NTP) is configured on R1 and is used by all the switches 
 ```text
 R1(config)#ntp master 3
 R1(config)#ntp source loopback 0
+```
 
+R1 is configured with a stratum of 3 and uses the IP assigned to its loopback 0 as the source of the NTP messages.
+
+**Allow NTP Access to Management VLAN**
+Switches communicate with the NTP server through their management VLAN, therefore an entry must be added to the `TO-MGMT` ACL to permit NTP reply messages from R1 to go into the Management VLAN.
+
+```text
 DSW1(config)#ip access-list extended TO-MGMT
 DSW1(config-ext-nacl)#15 permit udp host 10.255.255.1 eq ntp 192.168.11.32 0.0.0.15
+```
 
+**Synchronize Time**
+Switches synchronize their time with the NTP server running on R1
+
+```text
 DSW1(config)#ntp server 10.255.255.1
 ```
 
 **Other devices**: DSW2, ASW1, and ASW2 synchronize their time with R1 using the same command.
-
-**Why**
-* `ip access-list extended TO-MGMT` is needed to allow the NTP reply messages from R1 to go into the management VLAN.
 ## Verification
 
 | Check                                                | Device                     | Command                              | What proves it works                                                                            |
