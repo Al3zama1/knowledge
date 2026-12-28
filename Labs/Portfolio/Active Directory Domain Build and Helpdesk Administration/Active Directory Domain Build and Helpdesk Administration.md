@@ -6,6 +6,7 @@ tags:
   - group-policy
   - windows-server
   - helpdesk
+  - dhcp
 type: lab
 category: portfolio
 date: 2026-12-05

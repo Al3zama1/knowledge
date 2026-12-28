@@ -7,6 +7,7 @@ tags:
   - vlans
   - dhcp
   - security
+  - stp
 type: lab
 category: portfolio
 date: 2026-12-01
